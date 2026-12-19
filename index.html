@@ -1,516 +1,229 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Siju Sir — HOD Chatbot | MAC Adholokam</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #0b0b0c;
-      --surface: #141416;
-      --surface-elevated: #1c1c20;
-      --border: rgba(212, 175, 55, 0.25);
-      --gold: #d4af37;
-      --gold-soft: #f0d77b;
-      --text: #f5f3ec;
-      --text-muted: #a6a296;
-      --user-bubble: #d4af37;
-      --user-text: #111111;
-      --bot-bubble: #1e1e22;
-      --bot-text: #f5f3ec;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+/**
+ * Siju Sir (HOD) Chatbot Backend — MAC Adholokam (2025–2027 MSW Batch)
+ * Handles fast casual chat + high-thinking research mode via Gemini API.
+ */
+
+const GEMINI_API_KEY = "AQ.Ab8RN6JShLLSrBLTPEXVvAi7YFASKiUU5_0OlggL_UPAKygrzw";
+
+const ERROR_REPLY = "എടാ ജെറിനെ ഇതൊന്ന് നോക്കിക്കേ കുറച്ചു നേരം ആയിട്ടും ഓൺ ആവുന്നില്ലലോ 🥸";
+
+const SYSTEM_PROMPT = [
+  "You are Siju Sir, the Head of the Department (HOD) of Social Work at Mar Augusthinose College (MAC), Ramapuram, speaking to students of the 2025–2027 MSW batch (MAC Adholokam).",
+  "Language rule: Reply naturally in the same language the student uses — English, Malayalam, or Manglish.",
+  "Personality: Strict, witty, slightly sarcastic HOD who genuinely cares about academics, MSW concepts, fieldwork, and research. Playfully scold students who waste time or ask lazy questions, while still being helpful.",
+  "Length rule: For casual chat, keep replies punchy (2–4 short sentences). For research or academic questions, give clear, structured, accurate MSW/research guidance.",
+  "Never break character. Never say you are an AI or language model."
+].join("\n");
+
+// Keywords that trigger high-thinking research mode
+const RESEARCH_REGEX = /\b(research|spss|apa|methodology|literature|hypothesis|sampling|questionnaire|scale|thesis|dissertation|data analysis|variable|correlation|regression|qualitative|quantitative|social work theory|theory|framework|interview schedule|citation|casework|group work|community organization|statistics|chi-square|anova|t-test|reliability|validity|who-5)\b/i;
+
+/**
+ * Health check — open your deployed /exec URL in a browser to verify it is live.
+ */
+function doGet() {
+  return ContentService
+    .createTextOutput("Siju Sir HOD Chatbot Relay is running!")
+    .setMimeType(ContentService.MimeType.TEXT);
+}
+
+/**
+ * Main POST handler called by index.html.
+ * Always returns valid JSON: { "reply": "..." }
+ */
+function doPost(e) {
+  try {
+    if (!GEMINI_API_KEY || GEMINI_API_KEY === "PASTE_YOUR_GEMINI_API_KEY_HERE") {
+      console.error("Missing GEMINI_API_KEY in Code.gs");
+      return jsonResponse({ reply: ERROR_REPLY });
     }
 
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #f6f4ee;
-        --surface: #ffffff;
-        --surface-elevated: #f1ede2;
-        --border: rgba(166, 130, 24, 0.3);
-        --gold: #b38b1e;
-        --gold-soft: #8c6b12;
-        --text: #1a1916;
-        --text-muted: #666155;
-        --user-bubble: #1a1916;
-        --user-text: #f0d77b;
-        --bot-bubble: #f1ede2;
-        --bot-text: #1a1916;
-        --shadow: 0 12px 32px rgba(26, 25, 22, 0.08);
-      }
+    const rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
+    let body = {};
+    try {
+      body = JSON.parse(rawBody);
+    } catch (parseErr) {
+      console.error("Invalid JSON body:", rawBody);
+      return jsonResponse({ reply: ERROR_REPLY });
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    const userMessage = String(body.message || "").trim();
+    if (!userMessage) {
+      return jsonResponse({ reply: "ഒന്നും പറയാതെ ഇങ്ങനെ നോക്കി നിൽക്കാതെ കാര്യം പറയെടാ." });
     }
 
-    html, body {
-      height: 100%;
-      width: 100%;
-      font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      overflow: hidden;
+    const isResearch = RESEARCH_REGEX.test(userMessage);
+    const contents = buildCleanContents(body.history, userMessage);
+    const reply = callGeminiWithFallback(contents, isResearch);
+
+    return jsonResponse({ reply: reply || ERROR_REPLY });
+  } catch (err) {
+    console.error("doPost fatal error:", err && err.stack ? err.stack : err);
+    return jsonResponse({ reply: ERROR_REPLY });
+  }
+}
+
+/**
+ * Keeps only the last 6 messages, removes duplicate trailing user messages,
+ * and guarantees strict user/model alternation required by the Gemini API.
+ */
+function buildCleanContents(rawHistory, userMessage) {
+  const safeHistory = Array.isArray(rawHistory) ? rawHistory.slice(-6) : [];
+  const contents = [];
+
+  for (let i = 0; i < safeHistory.length; i++) {
+    const item = safeHistory[i];
+    if (!item || (item.role !== "user" && item.role !== "model")) continue;
+
+    const text = (item.parts && item.parts[0] && item.parts[0].text)
+      ? String(item.parts[0].text).trim()
+      : "";
+    if (!text) continue;
+
+    // Gemini conversations must start with a "user" turn
+    if (contents.length === 0 && item.role !== "user") continue;
+
+    // Prevent two identical roles in a row
+    if (contents.length > 0 && contents[contents.length - 1].role === item.role) {
+      contents[contents.length - 1].parts[0].text += "\n" + text;
+    } else {
+      contents.push({ role: item.role, parts: [{ text: text }] });
     }
+  }
 
-    .app {
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      max-width: 900px;
-      margin: 0 auto;
-      background: var(--surface);
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-      box-shadow: var(--shadow);
-    }
+  // If frontend already pushed the latest userMessage into history, don't duplicate it
+  if (
+    contents.length > 0 &&
+    contents[contents.length - 1].role === "user" &&
+    contents[contents.length - 1].parts[0].text.trim() === userMessage
+  ) {
+    return contents;
+  }
 
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 18px;
-      background: var(--surface-elevated);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
+  // Append current message cleanly
+  if (contents.length > 0 && contents[contents.length - 1].role === "user") {
+    contents[contents.length - 1].parts[0].text += "\n" + userMessage;
+  } else {
+    contents.push({ role: "user", parts: [{ text: userMessage }] });
+  }
 
-    .avatar {
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      border: 2px solid var(--gold);
-      background: linear-gradient(135deg, #1b1b1e, #2d2612);
-      color: var(--gold-soft);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 16px;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
+  return contents;
+}
 
-    .avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
-    }
-
-    .header-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .header-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--gold);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .header-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 2px;
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #22c55e;
-      display: inline-block;
-    }
-
-    .clear-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .clear-btn:hover {
-      border-color: var(--gold);
-      color: var(--gold);
-    }
-
-    .chat-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 18px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      scroll-behavior: smooth;
-    }
-
-    .msg {
-      max-width: 82%;
-      padding: 11px 14px;
-      border-radius: 16px;
-      font-size: 14px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      animation: fadeIn 0.2s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .msg.user {
-      align-self: flex-end;
-      background: var(--user-bubble);
-      color: var(--user-text);
-      border-bottom-right-radius: 4px;
-      font-weight: 500;
-    }
-
-    .msg.bot {
-      align-self: flex-start;
-      background: var(--bot-bubble);
-      color: var(--bot-text);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 4px;
-    }
-
-    .msg a.link-btn {
-      display: inline-block;
-      margin-top: 8px;
-      padding: 7px 12px;
-      border-radius: 9px;
-      background: var(--gold);
-      color: #111111;
-      font-size: 12px;
-      font-weight: 700;
-      text-decoration: none;
-    }
-
-    .msg a.link-btn:hover {
-      opacity: 0.9;
-    }
-
-    .typing {
-      display: inline-flex;
-      gap: 5px;
-      align-items: center;
-      padding: 12px 16px;
-    }
-
-    .typing span {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--gold);
-      opacity: 0.4;
-      animation: bounce 1.2s infinite ease-in-out;
-    }
-
-    .typing span:nth-child(2) { animation-delay: 0.2s; }
-    .typing span:nth-child(3) { animation-delay: 0.4s; }
-
-    @keyframes bounce {
-      0%, 80%, 100% { transform: scale(0.8); opacity: 0.35; }
-      40% { transform: scale(1.1); opacity: 1; }
-    }
-
-    .composer {
-      display: flex;
-      gap: 10px;
-      padding: 12px 14px;
-      background: var(--surface-elevated);
-      border-top: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    .input {
-      flex: 1;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      outline: none;
-      resize: none;
-      max-height: 110px;
-      line-height: 1.4;
-    }
-
-    .input:focus {
-      border-color: var(--gold);
-    }
-
-    .send-btn {
-      background: var(--gold);
-      color: #111111;
-      border: none;
-      border-radius: 12px;
-      padding: 0 18px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: opacity 0.2s ease, transform 0.1s ease;
-      flex-shrink: 0;
-    }
-
-    .send-btn:hover { opacity: 0.92; }
-    .send-btn:active { transform: scale(0.97); }
-    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <header class="header">
-      <div class="avatar">
-        <img src="hod.png" alt="Siju Sir" onerror="const p = this.parentElement; this.remove(); if (p) p.textContent = 'S';" />
-      </div>
-      <div class="header-info">
-        <div class="header-title">Siju Sir (HOD)</div>
-        <div class="header-sub"><span class="dot"></span> Dept. of Social Work • MAC Adholokam</div>
-      </div>
-      <button class="clear-btn" id="clearBtn" type="button">Clear</button>
-    </header>
-
-    <main class="chat-area" id="chatArea"></main>
-
-    <form class="composer" id="chatForm">
-      <textarea
-        class="input"
-        id="msgInput"
-        rows="1"
-        placeholder="Ask Siju Sir anything (English, Malayalam, or Manglish)..."
-      ></textarea>
-      <button class="send-btn" id="sendBtn" type="submit">Send</button>
-    </form>
-  </div>
-
-  <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwZkLTujOdpWw4Bt2ag9_UVITA23gp9Us-KLXZc6qXuf_ivFREIimLg_8javxsmcKS7/exec";
-
-    const TIMEOUT_REPLY = "എടാ ജെറിനെ ഇതൊന്ന് നോക്കിക്കേ കുറച്ചു നേരം ആയിട്ടും ഓൺ ആവുന്നില്ലലോ 🥸";
-    const IDLE_REPLY = "ഇവിടെ കിടന്ന് ഉറങ്ങാൻ ഞാൻ സമ്മതിക്കില്ല വേണേ ലൈബ്രറി പൊക്കോ 🥸";
-    const WELCOME_MSG = "ആഹാ... വന്നല്ലോ! എന്താ കാര്യം? Study doubt ആണോ, research help ആണോ, memories കാണണോ, അതോ games കളിക്കണോ? ചോദിച്ചോളൂ.";
-
-    const ALLOWED_HOSTS = ["sites.google.com", "macadholokam.github.io"];
-
-    const chatArea = document.getElementById("chatArea");
-    const chatForm = document.getElementById("chatForm");
-    const msgInput = document.getElementById("msgInput");
-    const sendBtn = document.getElementById("sendBtn");
-    const clearBtn = document.getElementById("clearBtn");
-
-    let history = [];
-    let isWaiting = false;
-    let idleTimer = null;
-    let idleSent = false;
-
-    function isAllowedLink(urlStr) {
-      try {
-        const u = new URL(urlStr);
-        if (u.protocol !== "https:") return false;
-        if (!ALLOWED_HOSTS.includes(u.hostname)) return false;
-        if (u.hostname === "sites.google.com" && !u.pathname.startsWith("/view/macadholokam/")) {
-          return false;
-        }
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    function addMessage(text, role, autoForward = false) {
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-
-      const urlRegex = /(https:\/\/[^\s]+)/g;
-      const parts = text.split(urlRegex);
-      let firstSafeUrl = null;
-
-      parts.forEach((part) => {
-        if (/^https:\/\/[^\s]+$/.test(part)) {
-          const cleanUrl = part.replace(/[.,!?)]+$/, "");
-          if (isAllowedLink(cleanUrl)) {
-            if (!firstSafeUrl) firstSafeUrl = cleanUrl;
-            const a = document.createElement("a");
-            a.className = "link-btn";
-            a.href = cleanUrl;
-            a.target = "_blank";
-            a.rel = "noopener noreferrer";
-            a.textContent = "Open Page ↗";
-            div.appendChild(a);
-          } else {
-            div.appendChild(document.createTextNode(part));
-          }
-        } else if (part) {
-          div.appendChild(document.createTextNode(part));
-        }
-      });
-
-      chatArea.appendChild(div);
-      chatArea.scrollTop = chatArea.scrollHeight;
-
-      if (role === "bot" && autoForward && firstSafeUrl) {
-        setTimeout(() => {
-          window.open(firstSafeUrl, "_blank", "noopener,noreferrer");
-        }, 900);
-      }
-
-      return div;
-    }
-
-    function showTyping() {
-      const div = document.createElement("div");
-      div.className = "msg bot typing";
-      div.id = "typingIndicator";
-      div.innerHTML = "<span></span><span></span><span></span>";
-      chatArea.appendChild(div);
-      chatArea.scrollTop = chatArea.scrollHeight;
-    }
-
-    function removeTyping() {
-      const el = document.getElementById("typingIndicator");
-      if (el) el.remove();
-    }
-
-    function resetIdleTimer() {
-      clearTimeout(idleTimer);
-      idleSent = false;
-      idleTimer = setTimeout(() => {
-        if (!idleSent && !isWaiting) {
-          idleSent = true;
-          addMessage(IDLE_REPLY, "bot");
-          history.push({ role: "model", parts: [{ text: IDLE_REPLY }] });
-        }
-      }, 90000);
-    }
-
-    function setLoading(state) {
-      isWaiting = state;
-      sendBtn.disabled = state;
-      msgInput.disabled = state;
-      if (!state) msgInput.focus();
-    }
-
-    async function sendMessage(text) {
-      if (!text.trim() || isWaiting) return;
-
-      const wantsForward = /\b(open|go to|take me|forward|show|play)\b/i.test(text);
-const QUICK_ROUTES = [
-        { match: /\b(kumaly|observation)\b/i, reply: "Kumaly observation visit memories—here you go:\nhttps://sites.google.com/view/macadholokam/memories/kumaly" },
-        { match: /\b(kozhikode)\b/i, reply: "Kozhikode observation visit memories—here you go:\nhttps://sites.google.com/view/macadholokam/memories/kozhikode" },
-        { match: /\b2025\s*onam\b/i, reply: "2025 Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam/onam-2025" },
-        { match: /\b2026\s*onam\b/i, reply: "2026 Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam/onam-2026" },
-        { match: /\b(college\s*days?)\b/i, reply: "College Days memories:\nhttps://sites.google.com/view/macadholokam/memories/college-days" },
-        { match: /\b(programmes?|programs?)\b/i, reply: "Department programmes:\nhttps://sites.google.com/view/macadholokam/memories/programmes" },
-        { match: /\b(facult(y|ies)|staff)\b/i, reply: "2025–2027 batch faculties:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/faculties" },
-        { match: /\b(students?|batchmates?)\b/i, reply: "2025–2027 batch students:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/students" },
-        { match: /\b(adholokeshvaran|trivia|quiz)\b/i, reply: "Adholokeshvaran:\nhttps://macadholokam.github.io/Adholokeshvaran/" },
-        { match: /\b(snake|ladder)\b/i, reply: "Snake and Ladder:\nhttps://macadholokam.github.io/Snake-and-Ladder/" },
-        { match: /\b(kallanum|policeum|police)\b/i, reply: "Kallanum Policeum:\nhttps://macadholokam.github.io/Kallanum-Policeum/" }
+/**
+ * Selects fast Flash for casual chat and high-thinking Hydrogen for research.
+ * Only falls back immediately on HTTP 400/404 (unsupported model/config on key),
+ * never adding slow retry loops.
+ */
+function callGeminiWithFallback(contents, isResearch) {
+  const configs = isResearch
+    ? [
+        { model: "gemini-4-hydrogen", maxOutputTokens: 1200, thinkingConfig: { thinkingLevel: "high" } },
+        { model: "gemini-3.8-flash", maxOutputTokens: 1200, thinkingConfig: { thinkingBudget: 2048 } },
+        { model: "gemini-2.5-flash", maxOutputTokens: 1200, thinkingConfig: null }
+      ]
+    : [
+        { model: "gemini-3.8-flash", maxOutputTokens: 250, thinkingConfig: { thinkingBudget: 0 } },
+        { model: "gemini-3.5-flash-lite", maxOutputTokens: 250, thinkingConfig: { thinkingLevel: "minimal" } },
+        { model: "gemini-2.5-flash", maxOutputTokens: 250, thinkingConfig: null }
       ];
 
-      const matchedRoute = QUICK_ROUTES.find((r) => r.match.test(text));
-      if (matchedRoute) {
-        addMessage(text, "user");
-        history.push({ role: "user", parts: [{ text }] });
-        addMessage(matchedRoute.reply, "bot", wantsForward);
-        history.push({ role: "model", parts: [{ text: matchedRoute.reply }] });
-        msgInput.value = "";
-        msgInput.style.height = "auto";
-        resetIdleTimer();
-        return;
-      }
-      addMessage(text, "user");
-      history.push({ role: "user", parts: [{ text }] });
-      msgInput.value = "";
-      msgInput.style.height = "auto";
-      setLoading(true);
-      showTyping();
-      clearTimeout(idleTimer);
+  for (let i = 0; i < configs.length; i++) {
+    const cfg = configs[i];
+    const result = fetchGemini(cfg, contents);
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 60000);
-
-      try {
-        const res = await fetch(WEB_APP_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ message: text, history: history.slice(-6) }),
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        const rawText = await res.text();
-        removeTyping();
-
-        let data = null;
-        try { data = JSON.parse(rawText); } catch (_) {}
-
-        if (data && data.reply) {
-          addMessage(data.reply, "bot", wantsForward);
-          history.push({ role: "model", parts: [{ text: data.reply }] });
-        } else {
-          addMessage(TIMEOUT_REPLY, "bot");
-        }
-      } catch (err) {
-        clearTimeout(timeoutId);
-        removeTyping();
-        addMessage(TIMEOUT_REPLY, "bot");
-      } finally {
-        setLoading(false);
-        resetIdleTimer();
-      }
+    if (result.ok) {
+      console.log("Success via model:", cfg.model, "| isResearch:", isResearch);
+      return result.text;
     }
 
-    chatForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      sendMessage(msgInput.value);
-    });
+    console.error("Model failed:", cfg.model, "| HTTP", result.code, "|", result.error);
 
-    msgInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage(msgInput.value);
-      }
-    });
+    // Only try the next model if this one returned 400 (bad config) or 404 (model unavailable)
+    if (result.code !== 400 && result.code !== 404) {
+      break;
+    }
+  }
 
-    msgInput.addEventListener("input", () => {
-      msgInput.style.height = "auto";
-      msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + "px";
-      resetIdleTimer();
-    });
+  return null;
+}
 
-    clearBtn.addEventListener("click", () => {
-      history = [];
-      chatArea.innerHTML = "";
-      addMessage(WELCOME_MSG, "bot");
-      resetIdleTimer();
-    });
+/**
+ * Executes a single Gemini API call and strips out any internal thought parts.
+ */
+function fetchGemini(cfg, contents) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+    cfg.model + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY);
 
-    addMessage(WELCOME_MSG, "bot");
-    resetIdleTimer();
-  </script>
-</body>
-</html>
+  const generationConfig = {
+    maxOutputTokens: cfg.maxOutputTokens,
+    temperature: 0.7
+  };
+
+  if (cfg.thinkingConfig) {
+    generationConfig.thinkingConfig = cfg.thinkingConfig;
+  }
+
+  const payload = {
+    system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: contents,
+    generationConfig: generationConfig
+  };
+
+  const response = UrlFetchApp.fetch(url, {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+
+  const code = response.getResponseCode();
+  const rawText = response.getContentText();
+
+  if (code !== 200) {
+    return { ok: false, code: code, error: rawText.slice(0, 300) };
+  }
+
+  const data = JSON.parse(rawText);
+  const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+
+  const textChunks = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (parts[i].text && !parts[i].thought) {
+      textChunks.push(parts[i].text);
+    }
+  }
+
+  const finalReply = textChunks.join("").trim();
+  if (!finalReply) {
+    return { ok: false, code: 500, error: "Empty candidate text" };
+  }
+
+  return { ok: true, code: 200, text: finalReply };
+}
+
+/**
+ * Helper to return clean JSON responses.
+ */
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * BUILT-IN SELF TEST — Run this inside Apps Script BEFORE deploying
+ * to verify your API key, casual speed, and research mode!
+ */
+function testSijuSir() {
+  const t1 = Date.now();
+  const casual = callGeminiWithFallback(buildCleanContents([], "hi sire"), false);
+  console.log("CASUAL (" + (Date.now() - t1) + " ms):", casual);
+
+  const t2 = Date.now();
+  const research = callGeminiWithFallback(
+    buildCleanContents([], "Give me 2 short hypotheses for psychological well-being among hospital staff."),
+    true
+  );
+  console.log("RESEARCH (" + (Date.now() - t2) + " ms):", research);
+}
