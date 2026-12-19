@@ -417,7 +417,31 @@
       if (!text.trim() || isWaiting) return;
 
       const wantsForward = /\b(open|go to|take me|forward|show|play)\b/i.test(text);
+const QUICK_ROUTES = [
+        { match: /\b(kumaly|observation)\b/i, reply: "Kumaly observation visit memories—here you go:\nhttps://sites.google.com/view/macadholokam/memories/kumaly" },
+        { match: /\b(kozhikode)\b/i, reply: "Kozhikode observation visit memories—here you go:\nhttps://sites.google.com/view/macadholokam/memories/kozhikode" },
+        { match: /\b2025\s*onam\b/i, reply: "2025 Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam/onam-2025" },
+        { match: /\b2026\s*onam\b/i, reply: "2026 Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam/onam-2026" },
+        { match: /\b(college\s*days?)\b/i, reply: "College Days memories:\nhttps://sites.google.com/view/macadholokam/memories/college-days" },
+        { match: /\b(programmes?|programs?)\b/i, reply: "Department programmes:\nhttps://sites.google.com/view/macadholokam/memories/programmes" },
+        { match: /\b(facult(y|ies)|staff)\b/i, reply: "2025–2027 batch faculties:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/faculties" },
+        { match: /\b(students?|batchmates?)\b/i, reply: "2025–2027 batch students:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/students" },
+        { match: /\b(adholokeshvaran|trivia|quiz)\b/i, reply: "Adholokeshvaran:\nhttps://macadholokam.github.io/Adholokeshvaran/" },
+        { match: /\b(snake|ladder)\b/i, reply: "Snake and Ladder:\nhttps://macadholokam.github.io/Snake-and-Ladder/" },
+        { match: /\b(kallanum|policeum|police)\b/i, reply: "Kallanum Policeum:\nhttps://macadholokam.github.io/Kallanum-Policeum/" }
+      ];
 
+      const matchedRoute = QUICK_ROUTES.find((r) => r.match.test(text));
+      if (matchedRoute) {
+        addMessage(text, "user");
+        history.push({ role: "user", parts: [{ text }] });
+        addMessage(matchedRoute.reply, "bot", wantsForward);
+        history.push({ role: "model", parts: [{ text: matchedRoute.reply }] });
+        msgInput.value = "";
+        msgInput.style.height = "auto";
+        resetIdleTimer();
+        return;
+      }
       addMessage(text, "user");
       history.push({ role: "user", parts: [{ text }] });
       msgInput.value = "";
