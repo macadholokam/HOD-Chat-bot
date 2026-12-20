@@ -316,19 +316,26 @@
 
     const ALLOWED_HOSTS = ["sites.google.com", "macadholokam.github.io"];
 
-    const QUICK_ROUTES = [
-      { match: /\b(kumaly|observation)\b/i, reply: "Kumaly observation visit memories—here you go:\nhttps://sites.google.com/view/macadholokam/memories/kumaly" },
-      { match: /\b(kozhikode)\b/i, reply: "Kozhikode observation visit memories—here you go:\nhttps://sites.google.com/view/macadholokam/memories/kozhikode" },
-      { match: /\b2025\s*onam\b/i, reply: "2025 Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam/onam-2025" },
-      { match: /\b2026\s*onam\b/i, reply: "2026 Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam/onam-2026" },
-      { match: /\b(college\s*days?)\b/i, reply: "College Days memories:\nhttps://sites.google.com/view/macadholokam/memories/college-days" },
-      { match: /\b(programmes?|programs?)\b/i, reply: "Department programmes:\nhttps://sites.google.com/view/macadholokam/memories/programmes" },
-      { match: /\b(facult(y|ies)|staff)\b/i, reply: "2025–2027 batch faculties:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/faculties" },
-      { match: /\b(students?|batchmates?)\b/i, reply: "2025–2027 batch students:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/students" },
-      { match: /\b(adholokeshvaran|trivia|quiz)\b/i, reply: "Adholokeshvaran:\nhttps://macadholokam.github.io/Adholokeshvaran/" },
-      { match: /\b(snake|ladder)\b/i, reply: "Snake and Ladder:\nhttps://macadholokam.github.io/Snake-and-Ladder/" },
-      { match: /\b(kallanum|policeum|police)\b/i, reply: "Kallanum Policeum:\nhttps://macadholokam.github.io/Kallanum-Policeum/" }
-    ];
+const QUICK_ROUTES = [
+  { match: /\b(kumaly|kumali|observation)\b/i, reply: "Kumaly observation visit memories—here you go:\nhttps://sites.google.com/view/macadholokam/memories/kumaly" },
+  { match: /\b(kozhikode|calicut)\b/i, reply: "Kozhikode observation visit memories—here you go:\nhttps://sites.google.com/view/macadholokam/memories/kozhikode" },
+  { match: /(onam\s*2025|2025\s*onam|onam2025|2025onam)/i, reply: "2025 Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam/onam-2025" },
+  { match: /(onam\s*2026|2026\s*onam|onam2026|2026onam)/i, reply: "2026 Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam/onam-2026" },
+  { match: /\bonam\b/i, reply: "Onam celebration memories:\nhttps://sites.google.com/view/macadholokam/memories/onam" },
+  { match: /\b(college\s*days?|collegedays?|clg\s*days?)\b/i, reply: "College Days memories:\nhttps://sites.google.com/view/macadholokam/memories/college-days" },
+  { match: /\b(programmes?|programs?)\b/i, reply: "Department programmes:\nhttps://sites.google.com/view/macadholokam/memories/programmes" },
+  { match: /(students?\s*(2025\s*-\s*2027|25\s*-\s*27)|(2025\s*-\s*2027|25\s*-\s*27)\s*students?)/i, reply: "2025–2027 batch students:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/students" },
+  { match: /((facult(y|ies)|teachers?|professors?)\s*(2025\s*-\s*2027|25\s*-\s*27)|(2025\s*-\s*2027|25\s*-\s*27)\s*(facult(y|ies)|teachers?|professors?))/i, reply: "2025–2027 batch faculties:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/faculties" },
+  { match: /\b(facult(y|ies)|professors?|staff)\b/i, reply: "2025–2027 batch faculties:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/faculties" },
+  { match: /\b(students?|batchmates?)\b/i, reply: "2025–2027 batch students:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch/students" },
+  { match: /\b(our\s*batch|batch)\b/i, reply: "2025–2027 batch:\nhttps://sites.google.com/view/macadholokam/2025-2027-batch" },
+  { match: /\b(adholokeshvaran|trivia|quiz)\b/i, reply: "Adholokeshvaran:\nhttps://macadholokam.github.io/Adholokeshvaran/" },
+  { match: /\b(snake|ladder)\b/i, reply: "Snake and Ladder:\nhttps://macadholokam.github.io/Snake-and-Ladder/" },
+  { match: /\b(kallanum|policeum|police)\b/i, reply: "Kallanum Policeum:\nhttps://macadholokam.github.io/Kallanum-Policeum/" },
+  { match: /\b(memories|photos|gallery)\b/i, reply: "MAC Adholokam Memories:\nhttps://sites.google.com/view/macadholokam/memories" },
+  { match: /\b(map|location)\b/i, reply: "MAC Adholokam Map:\nhttps://sites.google.com/view/macadholokam/map" },
+  { match: /\b(games?|play)\b/i, reply: "Department Games:\nhttps://sites.google.com/view/macadholokam/games" }
+];
 
     const chatArea = document.getElementById("chatArea");
     const chatForm = document.getElementById("chatForm");
