@@ -10,37 +10,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0b0c;
-      --surface: #141416;
-      --surface-elevated: #1c1c20;
-      --border: rgba(212, 175, 55, 0.25);
+      --bg-black: #000000;
+      --surface: #040404;
+      --surface-elevated: #0b0a08;
       --gold: #d4af37;
-      --gold-soft: #f0d77b;
-      --text: #f5f3ec;
-      --text-muted: #a6a296;
-      --user-bubble: #d4af37;
-      --user-text: #111111;
-      --bot-bubble: #1e1e22;
-      --bot-text: #f5f3ec;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    }
-
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #f6f4ee;
-        --surface: #ffffff;
-        --surface-elevated: #f1ede2;
-        --border: rgba(166, 130, 24, 0.3);
-        --gold: #b38b1e;
-        --gold-soft: #8c6b12;
-        --text: #1a1916;
-        --text-muted: #666155;
-        --user-bubble: #1a1916;
-        --user-text: #f0d77b;
-        --bot-bubble: #f1ede2;
-        --bot-text: #1a1916;
-        --shadow: 0 12px 32px rgba(26, 25, 22, 0.08);
-      }
+      --gold-bright: #ffe999;
+      --gold-deep: #8c6311;
+      --gold-border: rgba(212, 175, 55, 0.36);
+      --gold-border-bright: rgba(247, 217, 118, 0.72);
+      --gold-metal: linear-gradient(135deg, #c29122 0%, #ecc551 24%, #fff0a8 48%, #d4a62f 76%, #b38219 100%);
+      --gold-frame: linear-gradient(145deg, #7c560d 0%, #e6be4c 18%, #fff1a8 35%, #9c7017 55%, #e2ba4b 78%, #6d4a09 100%);
+      --text: #f7f3e8;
+      --text-muted: #b3a47d;
     }
 
     * {
@@ -51,49 +32,128 @@
 
     html, body {
       height: 100%;
+      height: 100dvh;
       width: 100%;
-      font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      font-family: 'Montserrat', 'Noto Sans Malayalam', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-black);
       color: var(--text);
       overflow: hidden;
     }
 
-    .app {
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      max-width: 900px;
-      margin: 0 auto;
-      background: var(--surface);
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-      box-shadow: var(--shadow);
+    /* Pure black stage with faint ambient gold aura */
+    body {
+      position: relative;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(212, 175, 55, 0.08), transparent 42%),
+        radial-gradient(circle at 82% 88%, rgba(212, 175, 55, 0.07), transparent 46%),
+        #000000;
     }
 
+    /* Subtle floating golden dust particles */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+      background-image:
+        radial-gradient(1.2px 1.2px at 12% 24%, rgba(255, 232, 150, 0.75), transparent 60%),
+        radial-gradient(1px 1px at 28% 72%, rgba(212, 175, 55, 0.6), transparent 60%),
+        radial-gradient(1.4px 1.4px at 46% 18%, rgba(255, 240, 178, 0.55), transparent 60%),
+        radial-gradient(1px 1px at 63% 56%, rgba(212, 175, 55, 0.5), transparent 60%),
+        radial-gradient(1.3px 1.3px at 79% 30%, rgba(255, 235, 160, 0.65), transparent 60%),
+        radial-gradient(1px 1px at 90% 80%, rgba(212, 175, 55, 0.55), transparent 60%);
+      animation: floatDust 24s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatDust {
+      0% { transform: translateY(0) scale(1); opacity: 0.35; }
+      100% { transform: translateY(-16px) scale(1.03); opacity: 0.6; }
+    }
+
+    /* Outer beveled shiny gold chat container */
+    .app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      width: calc(100% - 28px);
+      max-width: 920px;
+      height: calc(100vh - 28px);
+      height: calc(100dvh - 28px);
+      margin: 14px auto;
+      border-radius: 22px;
+      border: 1.5px solid transparent;
+      background:
+        linear-gradient(180deg, #060605 0%, #000000 50%, #040404 100%) padding-box,
+        var(--gold-frame) border-box;
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.92),
+        0 0 36px rgba(212, 175, 55, 0.14),
+        inset 0 1px 0 rgba(255, 240, 175, 0.14);
+      overflow: hidden;
+    }
+
+    /* Luxury brushed-black header with metallic divider */
     .header {
+      position: relative;
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 14px 18px;
-      background: var(--surface-elevated);
-      border-bottom: 1px solid var(--border);
+      gap: 14px;
+      padding: 15px 20px;
+      background: linear-gradient(180deg, rgba(22, 18, 10, 0.98) 0%, rgba(8, 8, 7, 0.98) 100%);
       flex-shrink: 0;
     }
 
+    .header::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(212, 175, 55, 0.45) 18%,
+        var(--gold-bright) 50%,
+        rgba(212, 175, 55, 0.45) 82%,
+        transparent 100%
+      );
+      opacity: 0.85;
+    }
+
+    /* Glowing shiny gold avatar frame */
     .avatar {
-      width: 46px;
-      height: 46px;
+      width: 50px;
+      height: 50px;
       border-radius: 50%;
-      border: 2px solid var(--gold);
-      background: linear-gradient(135deg, #1b1b1e, #2d2612);
-      color: var(--gold-soft);
+      border: 2px solid transparent;
+      background:
+        linear-gradient(135deg, #16140f, #2b210b) padding-box,
+        var(--gold-metal) border-box;
+      color: var(--gold-bright);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 16px;
+      font-size: 17px;
       flex-shrink: 0;
       overflow: hidden;
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.32);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      animation: avatarPulse 4.5s ease-in-out infinite;
+    }
+
+    .avatar:hover {
+      transform: scale(1.07);
+      box-shadow: 0 0 26px rgba(248, 218, 118, 0.55);
+    }
+
+    @keyframes avatarPulse {
+      0%, 100% { box-shadow: 0 0 16px rgba(212, 175, 55, 0.28); }
+      50% { box-shadow: 0 0 24px rgba(245, 212, 107, 0.48); }
     }
 
     .avatar img {
@@ -101,6 +161,7 @@
       height: 100%;
       object-fit: cover;
       object-position: top center;
+      display: block;
     }
 
     .header-info {
@@ -109,9 +170,14 @@
     }
 
     .header-title {
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 700;
-      color: var(--gold);
+      letter-spacing: 0.4px;
+      background: linear-gradient(180deg, #fff6c9 0%, #f0c954 42%, #c99721 82%, #9e7112 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 1px 6px rgba(212, 175, 55, 0.22));
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -119,11 +185,13 @@
 
     .header-sub {
       font-size: 11px;
+      font-weight: 500;
       color: var(--text-muted);
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: 2px;
+      gap: 7px;
+      margin-top: 3px;
+      letter-spacing: 0.2px;
     }
 
     .dot {
@@ -131,154 +199,416 @@
       height: 7px;
       border-radius: 50%;
       background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
       display: inline-block;
+      flex-shrink: 0;
+      animation: dotPulse 2.4s ease-in-out infinite;
     }
 
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.22); opacity: 0.72; }
+    }
+
+    /* Interactive gold-rimmed Clear button */
     .clear-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #12100c 0%, #070605 100%);
+      border: 1px solid var(--gold-border);
+      color: #e6c667;
       font-family: inherit;
       font-size: 11px;
       font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
+      letter-spacing: 0.4px;
+      padding: 7px 14px;
+      border-radius: 10px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 236, 165, 0.14);
+      transition: all 0.22s ease;
+      flex-shrink: 0;
+    }
+
+    .clear-btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -130%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 238, 170, 0.3), transparent);
+      transform: skewX(-24deg);
+      transition: left 0.55s ease;
+      pointer-events: none;
     }
 
     .clear-btn:hover {
-      border-color: var(--gold);
-      color: var(--gold);
+      border-color: var(--gold-border-bright);
+      color: #fff2b8;
+      box-shadow: 0 0 14px rgba(212, 175, 55, 0.25), inset 0 1px 0 rgba(255, 240, 180, 0.25);
+      transform: translateY(-1px);
     }
 
+    .clear-btn:hover::after {
+      left: 145%;
+    }
+
+    .clear-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Deep black scrollable chat stage */
     .chat-area {
       flex: 1;
       overflow-y: auto;
-      padding: 18px 16px;
+      padding: 20px 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       scroll-behavior: smooth;
+      background:
+        radial-gradient(ellipse at top center, rgba(212, 175, 55, 0.045), transparent 52%),
+        #020202;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(212, 175, 55, 0.42) #040404;
     }
 
+    .chat-area::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-area::-webkit-scrollbar-track {
+      background: #040404;
+    }
+
+    .chat-area::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #9f751b, #e5be4f, #8a6210);
+      border-radius: 99px;
+    }
+
+    /* Message bubbles */
     .msg {
+      position: relative;
       max-width: 82%;
-      padding: 11px 14px;
+      padding: 12px 16px;
       border-radius: 16px;
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.55;
       white-space: pre-wrap;
       word-wrap: break-word;
-      animation: fadeIn 0.2s ease;
+      transition: transform 0.2s ease, border-color 0.22s ease, box-shadow 0.22s ease, filter 0.2s ease;
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translate(-10px, 8px) scale(0.98); }
+      to { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translate(10px, 8px) scale(0.98); }
+      to { opacity: 1; transform: translate(0, 0) scale(1); }
     }
 
     .msg.user {
       align-self: flex-end;
-      background: var(--user-bubble);
-      color: var(--user-text);
-      border-bottom-right-radius: 4px;
-      font-weight: 500;
+      background: var(--gold-metal);
+      color: #080705;
+      border: 1px solid rgba(255, 242, 185, 0.55);
+      border-bottom-right-radius: 5px;
+      font-weight: 600;
+      text-shadow: 0 1px 0 rgba(255, 248, 210, 0.35);
+      box-shadow:
+        0 6px 20px rgba(212, 175, 55, 0.22),
+        inset 0 1px 0 rgba(255, 250, 224, 0.72),
+        inset 0 -1px 0 rgba(105, 72, 10, 0.38);
+      animation: slideInRight 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .msg.user:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
     }
 
     .msg.bot {
       align-self: flex-start;
-      background: var(--bot-bubble);
-      color: var(--bot-text);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 4px;
+      background: linear-gradient(155deg, rgba(20, 18, 13, 0.96) 0%, rgba(7, 7, 7, 0.99) 62%, rgba(12, 10, 6, 0.98) 100%);
+      color: var(--text);
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-bottom-left-radius: 5px;
+      box-shadow:
+        0 6px 22px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 234, 158, 0.14);
+      animation: slideInLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    .msg.bot:hover {
+      border-color: rgba(245, 211, 107, 0.62);
+      box-shadow:
+        0 8px 26px rgba(0, 0, 0, 0.8),
+        0 0 16px rgba(212, 175, 55, 0.12),
+        inset 0 1px 0 rgba(255, 240, 182, 0.24);
+    }
+
+    /* Shiny beveled gold link buttons inside replies */
     .msg a.link-btn {
-      display: inline-block;
-      margin-top: 8px;
-      padding: 7px 12px;
-      border-radius: 9px;
-      background: var(--gold);
-      color: #111111;
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: var(--gold-metal);
+      border: 1px solid rgba(255, 242, 185, 0.6);
+      color: #080705;
       font-size: 12px;
       font-weight: 700;
+      letter-spacing: 0.3px;
       text-decoration: none;
+      box-shadow:
+        0 4px 14px rgba(212, 175, 55, 0.26),
+        inset 0 1px 0 rgba(255, 250, 224, 0.7);
+      transition: transform 0.2s ease, box-shadow 0.22s ease, filter 0.2s ease;
+    }
+
+    .msg a.link-btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -130%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.55s ease;
+      pointer-events: none;
     }
 
     .msg a.link-btn:hover {
-      opacity: 0.9;
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+      box-shadow: 0 6px 20px rgba(235, 198, 86, 0.42);
     }
 
+    .msg a.link-btn:hover::after {
+      left: 145%;
+    }
+
+    .msg a.link-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Glowing gold typing indicator */
     .typing {
       display: inline-flex;
-      gap: 5px;
+      gap: 6px;
       align-items: center;
-      padding: 12px 16px;
+      padding: 13px 18px;
     }
 
     .typing span {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--gold);
-      opacity: 0.4;
-      animation: bounce 1.2s infinite ease-in-out;
+      background: var(--gold-metal);
+      box-shadow: 0 0 8px rgba(242, 206, 98, 0.65);
+      opacity: 0.35;
+      animation: bounceGold 1.25s infinite ease-in-out;
     }
 
-    .typing span:nth-child(2) { animation-delay: 0.2s; }
-    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    .typing span:nth-child(2) { animation-delay: 0.18s; }
+    .typing span:nth-child(3) { animation-delay: 0.36s; }
 
-    @keyframes bounce {
-      0%, 80%, 100% { transform: scale(0.8); opacity: 0.35; }
-      40% { transform: scale(1.1); opacity: 1; }
+    @keyframes bounceGold {
+      0%, 80%, 100% { transform: translateY(0) scale(0.8); opacity: 0.35; }
+      40% { transform: translateY(-4px) scale(1.18); opacity: 1; }
     }
 
+    /* Bottom composer bar */
     .composer {
+      position: relative;
       display: flex;
+      align-items: flex-end;
       gap: 10px;
-      padding: 12px 14px;
-      background: var(--surface-elevated);
-      border-top: 1px solid var(--border);
+      padding: 14px 16px;
+      background: linear-gradient(180deg, rgba(10, 9, 7, 0.98) 0%, rgba(4, 4, 3, 1) 100%);
       flex-shrink: 0;
+    }
+
+    .composer::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(212, 175, 55, 0.42) 18%,
+        var(--gold-bright) 50%,
+        rgba(212, 175, 55, 0.42) 82%,
+        transparent 100%
+      );
+      opacity: 0.72;
     }
 
     .input {
       flex: 1;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: #030303;
+      border: 1px solid var(--gold-border);
       color: var(--text);
       font-family: inherit;
       font-size: 14px;
-      padding: 11px 14px;
+      padding: 12px 15px;
       border-radius: 12px;
       outline: none;
       resize: none;
-      max-height: 110px;
-      line-height: 1.4;
+      min-height: 44px;
+      max-height: 112px;
+      line-height: 1.45;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
+      transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+    }
+
+    .input::placeholder {
+      color: rgba(186, 168, 120, 0.62);
     }
 
     .input:focus {
-      border-color: var(--gold);
+      background: #060503;
+      border-color: var(--gold-bright);
+      box-shadow:
+        inset 0 2px 8px rgba(0, 0, 0, 0.85),
+        0 0 0 3px rgba(212, 175, 55, 0.14),
+        0 0 18px rgba(212, 175, 55, 0.16);
     }
 
+    .input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Realistic beveled shiny gold Send button */
     .send-btn {
-      background: var(--gold);
-      color: #111111;
-      border: none;
+      position: relative;
+      overflow: hidden;
+      height: 44px;
+      background: var(--gold-metal);
+      color: #080705;
+      border: 1px solid rgba(255, 243, 188, 0.65);
       border-radius: 12px;
-      padding: 0 18px;
+      padding: 0 22px;
       font-family: inherit;
       font-size: 13px;
       font-weight: 700;
+      letter-spacing: 0.45px;
       cursor: pointer;
-      transition: opacity 0.2s ease, transform 0.1s ease;
+      text-shadow: 0 1px 0 rgba(255, 248, 210, 0.4);
+      box-shadow:
+        0 6px 18px rgba(212, 175, 55, 0.28),
+        inset 0 1px 0 rgba(255, 250, 224, 0.78),
+        inset 0 -2px 0 rgba(112, 78, 10, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.22s ease, filter 0.2s ease;
       flex-shrink: 0;
     }
 
-    .send-btn:hover { opacity: 0.92; }
-    .send-btn:active { transform: scale(0.97); }
-    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .send-btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -130%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.55s ease;
+      pointer-events: none;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+      box-shadow:
+        0 8px 24px rgba(235, 198, 86, 0.45),
+        inset 0 1px 0 rgba(255, 252, 232, 0.9);
+    }
+
+    .send-btn:hover:not(:disabled)::after {
+      left: 145%;
+    }
+
+    .send-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.25);
+    }
+
+    /* Mobile optimization */
+    @media (max-width: 640px) {
+      .app {
+        width: calc(100% - 10px);
+        height: calc(100vh - 10px);
+        height: calc(100dvh - 10px);
+        margin: 5px auto;
+        border-radius: 16px;
+      }
+
+      .header {
+        padding: 12px 14px;
+        gap: 10px;
+      }
+
+      .avatar {
+        width: 44px;
+        height: 44px;
+      }
+
+      .header-title {
+        font-size: 15px;
+      }
+
+      .chat-area {
+        padding: 14px 12px;
+        gap: 11px;
+      }
+
+      .msg {
+        max-width: 88%;
+        font-size: 13.5px;
+        padding: 11px 13px;
+      }
+
+      .composer {
+        padding: 11px 10px;
+        gap: 8px;
+      }
+
+      .input {
+        font-size: 16px;
+        padding: 10px 12px;
+      }
+
+      .send-btn {
+        padding: 0 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body::before,
+      .avatar,
+      .dot,
+      .typing span,
+      .msg.user,
+      .msg.bot {
+        animation: none;
+      }
+    }
   </style>
 </head>
 <body>
